@@ -16,6 +16,7 @@ import { VenueRouter } from './core/VenueRouter.js';
 import { closeTopLayer, runDirectionalTransition } from './ui/motion.js';
 import { HeroMotion } from './ui/heroMotion.js';
 import { ColTitleStrip } from './ui/ColTitleStrip.js';
+import { HScrollRail } from './ui/HScrollRail.js';
 
 console.info('Universal Timetable Core — Developed by テレスコープ (https://x.com/kizunan)');
 
@@ -541,13 +542,21 @@ async function bootstrap() {
 
   bindGlobalUiEvents();
 
-  // 表を下へ送った時に、上部バーの真下へ公演名の帯を出す
+  // 表の見出しの下に横スクロールの帯を置き（PC のみ）、
+  // 表を下へ送った時は、上部バーの真下へ公演名の帯（と、同じ横スクロールの帯）を出す
   const stickyNav = document.querySelector('.sticky-controls');
   const ttScroller = document.getElementById('timetable-scroller');
   const ttGrid = document.getElementById('timetable-grid');
   const ttSection = document.getElementById('timetable-section');
   if (stickyNav && ttScroller && ttGrid && ttSection) {
-    new ColTitleStrip({ nav: stickyNav, scroller: ttScroller, grid: ttGrid, section: ttSection });
+    const ttShell = ttScroller.parentElement;
+    const inlineRail = new HScrollRail({
+      scroller: ttScroller,
+      mount: ttShell,
+      className: 'hs-rail--inline',
+      onScrollableChange: (scrollable) => ttShell.classList.toggle('has-hscroll', scrollable),
+    });
+    new ColTitleStrip({ nav: stickyNav, scroller: ttScroller, grid: ttGrid, section: ttSection, inlineRail: inlineRail.el });
   }
 
   // 1. キャッシュがあれば即時表示（SWR）

@@ -217,6 +217,29 @@
   align-content: center;
 }
 
+/* 表の中の横スクロールの帯が隠れたら、公演名の帯の下にも同じ帯を出す（PC のみ） */
+@media (hover: hover) and (pointer: fine) {
+  .col-title-strip.with-rail {
+    height: calc(34px + var(--hscroll-rail-h));
+  }
+
+  .col-title-strip.with-rail .cts-track {
+    height: 34px;
+  }
+
+  .col-title-strip.with-rail .hs-rail--sticky {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--hscroll-rail-h);
+    z-index: 1;
+    background: var(--fes-surface);
+    border-top: 1px solid var(--fes-border);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .col-title-strip,
   .col-title-strip.is-shown {
@@ -402,6 +425,8 @@
 
 /* タイムテーブル本体（シャープエッジ 1px 建築グリッド） */
 .timetable-shell {
+  /* 見出しと時間枠の間の、横スクロールの帯の溝（PC で横にはみ出す時だけ開く） */
+  --hscroll-gap: 0px;
   position: relative;
   background: var(--fes-surface);
   border: 1px solid var(--fes-border-strong);
@@ -417,6 +442,108 @@
   position: relative;
 }
 
+/* ==========================================================================
+   表の外から横スクロールする帯（HScrollRail.js）
+   表の下のスクロールバーまで行かなくても横に送れるよう、列見出しと時間枠の間に置く。
+   PC（マウス・トラックパッド）だけに出す。スマホ・タブレットは指で横に払えるので出さない。
+   何度も触る部品なので、動きのアニメーションは付けず、色だけ変える。
+   ========================================================================== */
+.hs-rail {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .timetable-shell.has-hscroll {
+    --hscroll-gap: var(--hscroll-rail-h);
+  }
+
+  .timetable-shell.has-hscroll > .hs-rail--inline {
+    display: flex;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--col-header-h);
+    height: var(--hscroll-gap);
+    z-index: 26;
+    background: var(--fes-surface);
+    border-bottom: 1px solid var(--fes-border);
+  }
+}
+
+.hs-corner {
+  flex: none;
+  height: 100%;
+  background: var(--fes-surface-subtle);
+  border-right: 1px solid var(--fes-border-strong);
+}
+
+.hs-lane {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.hs-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--fes-surface-subtle);
+  box-shadow: inset 0 0 0 1px var(--fes-border);
+}
+
+.hs-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--fes-muted);
+  cursor: grab;
+  will-change: transform;
+}
+
+/* 見た目は 8px、つかめる範囲は帯の高さいっぱい */
+.hs-thumb::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+/* つまみの中央の 3 本線（つかめる印） */
+.hs-grip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 4px;
+  transform: translate(-50%, -50%);
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.85) 0 1px, transparent 1px 4px);
+}
+
+.hs-rail.is-idle .hs-thumb {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hs-lane:hover .hs-thumb {
+    background: var(--fes-border-strong);
+  }
+}
+
+.hs-rail.is-dragging .hs-lane,
+.hs-rail.is-dragging .hs-thumb {
+  cursor: grabbing;
+}
+
+.hs-rail.is-dragging .hs-thumb {
+  background: var(--fes-main);
+}
+
 .time-axis-col {
   position: sticky;
   left: 0;
@@ -425,7 +552,7 @@
   flex: 0 0 46px;
   background: var(--fes-surface-subtle);
   border-right: 1px solid var(--fes-border-strong);
-  padding-top: var(--col-header-h);
+  padding-top: calc(var(--col-header-h) + var(--hscroll-gap));
 }
 
 .time-slot-label {
@@ -453,7 +580,7 @@
   position: relative;
   background-image: linear-gradient(var(--fes-border) 1px, transparent 1px);
   background-size: 100% calc(var(--hour-height) / 2);
-  background-position: 0 var(--col-header-h);
+  background-position: 0 calc(var(--col-header-h) + var(--hscroll-gap));
   background-repeat: repeat-y;
 }
 
@@ -465,6 +592,7 @@
 
 .col-header {
   height: var(--col-header-h);
+  margin-bottom: var(--hscroll-gap);
   padding: 8px 7px;
   background: var(--fes-surface);
   border-bottom: 1.5px solid var(--fes-border-strong);
