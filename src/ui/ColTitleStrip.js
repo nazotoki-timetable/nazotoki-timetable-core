@@ -1,11 +1,18 @@
+import { HScrollRail } from './HScrollRail.js';
+
 /**
  * 表を下へ送って列の頭（題名・ポスター）が見えなくなったら、
  * 上部バーのすぐ下に「公演名だけの帯」を出し、横スクロールにも合わせて動かす。
+ * 表の見出しの下にある横スクロールの帯（inlineRail）まで隠れたら、公演名の帯の下にも同じ帯を出す。
  * 表の列（#timetable-grid）が描き直されたら、自動で作り直す。
  */
+const STRIP_TITLES_H = 34;
+
 export class ColTitleStrip {
-  constructor({ nav, scroller, grid, section }) {
+  constructor({ nav, scroller, grid, section, inlineRail = null }) {
     this.nav = nav;
+    this.inlineRail = inlineRail;
+    this.railWindowW = -1;
     this.scroller = scroller;
     this.grid = grid;
     this.section = section;
@@ -19,6 +26,7 @@ export class ColTitleStrip {
     this.trackEl = this.el.querySelector('.cts-track');
     this.axisEl = this.el.querySelector('.cts-axis');
     nav.append(this.el);
+    this.rail = new HScrollRail({ scroller, mount: this.windowEl, className: 'hs-rail--sticky' });
 
     const schedule = () => {
       if (this.raf) return;
@@ -60,10 +68,20 @@ export class ColTitleStrip {
       && titleRect.bottom < navRect.bottom
       && secRect.bottom > navRect.bottom + 60;
     this.el.classList.toggle('is-shown', show);
+    // 表の中の横スクロールの帯が、公演名の帯の下に隠れたら、こちらにも出す
+    const railRect = show && this.inlineRail ? this.inlineRail.getBoundingClientRect() : null;
+    const withRail = Boolean(railRect) && railRect.height > 0 && railRect.top < navRect.bottom + STRIP_TITLES_H;
+    const railAppeared = withRail && !this.el.classList.contains('with-rail');
+    this.el.classList.toggle('with-rail', withRail);
     if (!show) return;
     const sRect = this.scroller.getBoundingClientRect();
     this.windowEl.style.left = `${sRect.left - navRect.left}px`;
     this.windowEl.style.width = `${sRect.width}px`;
     this.trackEl.style.transform = `translateX(${-this.scroller.scrollLeft}px)`;
+    // 帯の幅が決まってから、つまみの大きさを測る（幅が変わった時と、出した瞬間だけ）
+    if (withRail && (railAppeared || this.railWindowW !== sRect.width)) {
+      this.railWindowW = sRect.width;
+      this.rail.measure();
+    }
   }
 }

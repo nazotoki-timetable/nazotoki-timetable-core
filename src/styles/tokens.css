@@ -83,6 +83,8 @@
   --title-size: 12px;
   --time-size: 11px;
   --col-header-h: 320px;
+  /* 表の外から横スクロールする帯（HScrollRail.js）の高さ */
+  --hscroll-rail-h: 18px;
   --scrollbar-thumb: #9ca3b8;
   --scrollbar-track: #e9ecf2;
 }
